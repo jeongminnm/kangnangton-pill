@@ -1,0 +1,26 @@
+:root {
+  
+  --ion-background-color: #d2eafc; 
+
+}
+
+/* src/theme/variables.css */
+
+.warning-alert .alert-wrapper {
+  background: var(--ion-color-warning); /* 주황색 배경 */
+  color: #fff; /* 글자색을 흰색으로 */
+}
+
+.warning-alert .alert-title,
+.warning-alert .alert-message {
+  color: #fff; /* 제목과 메시지 글자색을 흰색으로 */
+}
+
+.warning-alert .alert-button {
+  color: #fff; /* 버튼 글자색을 흰색으로 */
+}
+
+/* '취소'와 '나가기' 버튼을 좀 더 명확하게 구분하기 위한 스타일 */
+.warning-alert .alert-button:not(.alert-button-cancel) {
+  font-weight: bold;
+}

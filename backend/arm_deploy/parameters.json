@@ -1,0 +1,18 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "sites_kangnang_name": {
+            "value": null
+        },
+        "staticSites_kangnangfront_name": {
+            "value": null
+        },
+        "serverfarms_ASP_kangnang_9c6d_name": {
+            "value": null
+        },
+        "userAssignedIdentities_oidc_msi_a490_name": {
+            "value": null
+        }
+    }
+}

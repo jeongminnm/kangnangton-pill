@@ -1,0 +1,35 @@
+[tool.pytest.ini_options]
+pythonpath = [
+  "src"
+]
+
+[tool.poetry]
+name = "kangnangton"
+version = "0.0.0"
+description = ""
+authors = ["concertypin <55056558+concertypin@users.noreply.github.com>"]
+
+packages = [{include = "src"}]
+
+[tool.poetry.dependencies]
+python = ">=3.13"
+fastapi = ">=0.116.1,<0.117.0"
+httpx = ">=0.28.1,<0.29.0"
+google-genai = ">=1.27.0,<2.0.0"
+python-dotenv = ">=1.1.1,<2.0.0"
+python-multipart = ">=0.0.20,<0.0.21"
+markdownify = "^1.1.0"
+sqlalchemy = "^2.0.42"
+aiosqlite = "^0.21.0"
+apscheduler = "^3.11.0"
+gunicorn = "^23.0.0"
+firebase-admin = "^7.1.0"
+pymongo = "^4.13.2"
+uvicorn = "^0.35.0"
+
+[tool.poetry.group.dev.dependencies]
+fastapi-cli = "^0.0.8"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

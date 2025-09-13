@@ -1,0 +1,484 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "sites_kangnang_name": {
+            "defaultValue": "kangnang",
+            "type": "String"
+        },
+        "staticSites_kangnangfront_name": {
+            "defaultValue": "kangnangfront",
+            "type": "String"
+        },
+        "serverfarms_ASP_kangnang_9c6d_name": {
+            "defaultValue": "ASP-kangnang-9c6d",
+            "type": "String"
+        },
+        "userAssignedIdentities_oidc_msi_a490_name": {
+            "defaultValue": "oidc-msi-a490",
+            "type": "String"
+        }
+    },
+    "variables": {},
+    "resources": [
+        {
+            "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+            "apiVersion": "2025-01-31-preview",
+            "name": "[parameters('userAssignedIdentities_oidc_msi_a490_name')]",
+            "location": "koreacentral"
+        },
+        {
+            "type": "Microsoft.Web/serverfarms",
+            "apiVersion": "2024-11-01",
+            "name": "[parameters('serverfarms_ASP_kangnang_9c6d_name')]",
+            "location": "Korea Central",
+            "sku": {
+                "name": "F1",
+                "tier": "Free",
+                "size": "F1",
+                "family": "F",
+                "capacity": 1
+            },
+            "kind": "linux",
+            "properties": {
+                "perSiteScaling": false,
+                "elasticScaleEnabled": false,
+                "maximumElasticWorkerCount": 1,
+                "isSpot": false,
+                "reserved": true,
+                "isXenon": false,
+                "hyperV": false,
+                "targetWorkerCount": 0,
+                "targetWorkerSizeId": 0,
+                "zoneRedundant": false,
+                "asyncScalingEnabled": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/staticSites",
+            "apiVersion": "2024-11-01",
+            "name": "[parameters('staticSites_kangnangfront_name')]",
+            "location": "East Asia",
+            "sku": {
+                "name": "Free",
+                "tier": "Free"
+            },
+            "properties": {
+                "repositoryUrl": "https://github.com/kangnangton-pill/frontend",
+                "branch": "dev",
+                "stagingEnvironmentPolicy": "Enabled",
+                "allowConfigFileUpdates": true,
+                "provider": "GitHub",
+                "enterpriseGradeCdnStatus": "Disabled"
+            }
+        },
+        {
+            "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+            "apiVersion": "2025-01-31-preview",
+            "name": "[concat(parameters('userAssignedIdentities_oidc_msi_a490_name'), '/oidc-credential-ba1c')]",
+            "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('userAssignedIdentities_oidc_msi_a490_name'))]"
+            ],
+            "properties": {
+                "issuer": "https://token.actions.githubusercontent.com",
+                "subject": "repo:kangnangton-pill/backend:ref:refs/heads/main",
+                "audiences": [
+                    "api://AzureADTokenExchange"
+                ]
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites",
+            "apiVersion": "2024-11-01",
+            "name": "[parameters('sites_kangnang_name')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/serverfarms', parameters('serverfarms_ASP_kangnang_9c6d_name'))]"
+            ],
+            "kind": "app,linux",
+            "properties": {
+                "enabled": true,
+                "hostNameSslStates": [
+                    {
+                        "name": "[concat(parameters('sites_kangnang_name'), '-cnb9aedzhad2f9eu.koreacentral-01.azurewebsites.net')]",
+                        "sslState": "Disabled",
+                        "hostType": "Standard"
+                    },
+                    {
+                        "name": "[concat(parameters('sites_kangnang_name'), '-cnb9aedzhad2f9eu.scm.koreacentral-01.azurewebsites.net')]",
+                        "sslState": "Disabled",
+                        "hostType": "Repository"
+                    }
+                ],
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('serverfarms_ASP_kangnang_9c6d_name'))]",
+                "reserved": true,
+                "isXenon": false,
+                "hyperV": false,
+                "dnsConfiguration": {},
+                "outboundVnetRouting": {
+                    "allTraffic": false,
+                    "applicationTraffic": false,
+                    "contentShareTraffic": false,
+                    "imagePullTraffic": false,
+                    "backupRestoreTraffic": false
+                },
+                "siteConfig": {
+                    "numberOfWorkers": 1,
+                    "linuxFxVersion": "PYTHON|3.13",
+                    "acrUseManagedIdentityCreds": false,
+                    "alwaysOn": false,
+                    "http20Enabled": false,
+                    "functionAppScaleLimit": 0,
+                    "minimumElasticInstanceCount": 1
+                },
+                "scmSiteAlsoStopped": false,
+                "clientAffinityEnabled": false,
+                "clientAffinityProxyEnabled": false,
+                "clientCertEnabled": false,
+                "clientCertMode": "Required",
+                "hostNamesDisabled": false,
+                "ipMode": "IPv4",
+                "customDomainVerificationId": "5BD183EC40FFE619345A1864938CB973B18D3430821E51399EBE0536D1964248",
+                "containerSize": 0,
+                "dailyMemoryTimeQuota": 0,
+                "httpsOnly": true,
+                "endToEndEncryptionEnabled": false,
+                "redundancyMode": "None",
+                "publicNetworkAccess": "Enabled",
+                "storageAccountRequired": false,
+                "keyVaultReferenceIdentity": "SystemAssigned",
+                "autoGeneratedDomainNameLabelScope": "TenantReuse",
+                "sshEnabled": true
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/basicPublishingCredentialsPolicies",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/ftp')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "allow": true
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/basicPublishingCredentialsPolicies",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/scm')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "allow": true
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/config",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/web')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "numberOfWorkers": 1,
+                "defaultDocuments": [
+                    "Default.htm",
+                    "Default.html",
+                    "Default.asp",
+                    "index.htm",
+                    "index.html",
+                    "iisstart.htm",
+                    "default.aspx",
+                    "index.php",
+                    "hostingstart.html"
+                ],
+                "netFrameworkVersion": "v4.0",
+                "linuxFxVersion": "PYTHON|3.13",
+                "requestTracingEnabled": false,
+                "remoteDebuggingEnabled": false,
+                "remoteDebuggingVersion": "VS2022",
+                "httpLoggingEnabled": false,
+                "acrUseManagedIdentityCreds": false,
+                "logsDirectorySizeLimit": 35,
+                "detailedErrorLoggingEnabled": false,
+                "publishingUsername": "$kangnang",
+                "scmType": "GitHubAction",
+                "use32BitWorkerProcess": true,
+                "webSocketsEnabled": false,
+                "alwaysOn": false,
+                "appCommandLine": "gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 src.main:app",
+                "managedPipelineMode": "Integrated",
+                "virtualApplications": [
+                    {
+                        "virtualPath": "/",
+                        "physicalPath": "site\\wwwroot",
+                        "preloadEnabled": false
+                    }
+                ],
+                "loadBalancing": "LeastRequests",
+                "experiments": {
+                    "rampUpRules": []
+                },
+                "autoHealEnabled": false,
+                "vnetRouteAllEnabled": false,
+                "vnetPrivatePortsCount": 0,
+                "publicNetworkAccess": "Enabled",
+                "cors": {
+                    "allowedOrigins": [
+                        "*"
+                    ],
+                    "supportCredentials": false
+                },
+                "localMySqlEnabled": false,
+                "ipSecurityRestrictions": [
+                    {
+                        "ipAddress": "Any",
+                        "action": "Allow",
+                        "priority": 2147483647,
+                        "name": "Allow all",
+                        "description": "Allow all access"
+                    }
+                ],
+                "scmIpSecurityRestrictions": [
+                    {
+                        "ipAddress": "Any",
+                        "action": "Allow",
+                        "priority": 2147483647,
+                        "name": "Allow all",
+                        "description": "Allow all access"
+                    }
+                ],
+                "scmIpSecurityRestrictionsUseMain": false,
+                "http20Enabled": false,
+                "minTlsVersion": "1.2",
+                "scmMinTlsVersion": "1.2",
+                "ftpsState": "FtpsOnly",
+                "preWarmedInstanceCount": 0,
+                "elasticWebAppScaleLimit": 0,
+                "functionsRuntimeScaleMonitoringEnabled": false,
+                "minimumElasticInstanceCount": 1,
+                "azureStorageAccounts": {},
+                "http20ProxyFlag": 0
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/154448cb-ef7d-4d15-832d-44307b55698a')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-07-31T12:19:54.2809654Z",
+                "end_time": "2025-07-31T12:20:28.1907672Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/2f3fa75a-62e6-44c5-b654-e7f36303c61f')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-07-31T14:13:07.519617Z",
+                "end_time": "2025-07-31T14:13:45.6010552Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/351332ef-3f8b-46c1-af13-d25e3057231a')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-08-01T17:10:35.9848205Z",
+                "end_time": "2025-08-01T17:11:13.2639393Z",
+                "active": true
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/3e909fdb-b5f3-4a78-bd19-a492dd05fe36')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-08-01T10:29:17.2049278Z",
+                "end_time": "2025-08-01T10:30:17.0425942Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/5dbb3566-dfb2-487b-81c2-0ef0ec05531e')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-08-01T10:22:33.7054602Z",
+                "end_time": "2025-08-01T10:23:39.6369229Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/63fca33c-02d1-4192-aec5-8d870d8fc358')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-07-31T07:39:39.9997481Z",
+                "end_time": "2025-07-31T07:40:13.8567829Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/872993bf-a45a-44e2-8e3c-b58581db7e1a')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-07-31T13:22:02.5759717Z",
+                "end_time": "2025-07-31T13:22:50.3458957Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/b8d1a86b-e69c-4be2-8f42-53c4fff0a44a')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-08-01T00:46:18.3825226Z",
+                "end_time": "2025-08-01T00:47:01.2614305Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/e851401f-5348-44a8-a2e3-8b4ffbaaf647')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-08-01T09:33:13.0624055Z",
+                "end_time": "2025-08-01T09:34:18.0471319Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/deployments",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/ef09437e-b31e-427c-9417-d17305a90770')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "status": 4,
+                "author_email": "N/A",
+                "author": "N/A",
+                "deployer": "OneDeploy",
+                "message": "OneDeploy",
+                "start_time": "2025-08-01T16:48:07.2388528Z",
+                "end_time": "2025-08-01T16:49:15.5929854Z",
+                "active": false
+            }
+        },
+        {
+            "type": "Microsoft.Web/sites/hostNameBindings",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('sites_kangnang_name'), '/', parameters('sites_kangnang_name'), '-cnb9aedzhad2f9eu.koreacentral-01.azurewebsites.net')]",
+            "location": "Korea Central",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/sites', parameters('sites_kangnang_name'))]"
+            ],
+            "properties": {
+                "siteName": "kangnang",
+                "hostNameType": "Verified"
+            }
+        },
+        {
+            "type": "Microsoft.Web/staticSites/basicAuth",
+            "apiVersion": "2024-11-01",
+            "name": "[concat(parameters('staticSites_kangnangfront_name'), '/default')]",
+            "location": "East Asia",
+            "dependsOn": [
+                "[resourceId('Microsoft.Web/staticSites', parameters('staticSites_kangnangfront_name'))]"
+            ],
+            "properties": {
+                "applicableEnvironmentsMode": "SpecifiedEnvironments"
+            }
+        }
+    ]
+}
